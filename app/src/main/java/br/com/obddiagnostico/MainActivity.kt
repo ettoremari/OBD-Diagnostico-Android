@@ -50,6 +50,7 @@ private fun OBDApp(context: Context) {
     var status by remember { mutableStateOf("Desconectado") }
     var log by remember { mutableStateOf("Aguardando conexão com o ELM327.") }
     var readings by remember { mutableStateOf(emptyList<SensorReading>()) }
+    var dtcs by remember { mutableStateOf(emptyList<String>()) }
     var permissionGranted by remember { mutableStateOf(false) }
 
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
@@ -139,22 +140,44 @@ private fun OBDApp(context: Context) {
                     }
                 }
                 item {
-                    Button(enabled = connected && !busy, onClick = {
-                        scope.launch {
-                            busy = true
-                            try {
-                                val pids = listOf(0x0C, 0x0D, 0x05, 0x0F, 0x0B, 0x11, 0x04)
-                                val found = mutableListOf<SensorReading>()
-                                for (pid in pids) {
-                                    val response = client.command("01%02X".format(pid))
-                                    if (response.contains("41", ignoreCase = true)) found += ObdParser.parsePid(pid, response)
-                                }
-                                readings = found
-                                status = if (found.isEmpty()) "ECU não retornou os PIDs solicitados" else "${found.size} parâmetros lidos"
-                            } catch (e: Exception) { status = "Erro de leitura: ${e.message}" }
-                            finally { busy = false }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(enabled = connected && !busy, onClick = {
+                            scope.launch {
+                                busy = true
+                                try {
+                                    val pids = listOf(0x0C, 0x0D, 0x05, 0x0F, 0x0B, 0x11, 0x04)
+                                    val found = mutableListOf<SensorReading>()
+                                    for (pid in pids) {
+                                        val response = client.command("01%02X".format(pid))
+                                        if (response.contains("41", ignoreCase = true)) found += ObdParser.parsePid(pid, response)
+                                    }
+                                    readings = found
+                                    status = if (found.isEmpty()) "ECU não retornou os PIDs solicitados" else "${found.size} parâmetros lidos"
+                                } catch (e: Exception) { status = "Erro de leitura: ${e.message}" }
+                                finally { busy = false }
+                            }
+                        }, modifier = Modifier.weight(1f)) { Text("Ler sensores") }
+                        OutlinedButton(enabled = connected && !busy, onClick = {
+                            scope.launch {
+                                busy = true
+                                try {
+                                    val response = client.command("03")
+                                    dtcs = ObdParser.parseDtcResponse(response)
+                                    status = if (dtcs.isEmpty()) "Nenhum DTC armazenado retornado pela ECU" else "${dtcs.size} código(s) encontrado(s)"
+                                } catch (e: Exception) { status = "Falha ao consultar DTCs: ${e.message}" }
+                                finally { busy = false }
+                            }
+                        }, modifier = Modifier.weight(1f)) { Text("Ler falhas") }
+                    }
+                }
+                item {
+                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF151F2B))) {
+                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("CÓDIGOS DE FALHA (MODE 03)", color = Color(0xFF9FB0C3), style = MaterialTheme.typography.labelLarge)
+                            if (dtcs.isEmpty()) Text("Nenhum código carregado nesta sessão.", color = Color.LightGray)
+                            else dtcs.forEach { code -> Text(code, color = Color(0xFFFFB86B), style = MaterialTheme.typography.titleMedium) }
                         }
-                    }, modifier = Modifier.fillMaxWidth()) { Text("Ler sensores") }
+                    }
                 }
                 item {
                     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF111A24))) {
