@@ -59,7 +59,7 @@ class Elm327Client {
                 Thread.sleep(15)
             }
         }
-        result.toString().replace("\r", " ").replace("\n", " ").trim()
+        return result.toString().replace("\r", " ").replace("\n", " ").trim()
     }
 
     fun isConnected(): Boolean = socket?.isConnected == true
