@@ -53,7 +53,7 @@ class Elm327Client {
         while (System.currentTimeMillis() < deadline) {
             if (input.ready()) {
                 val ch = input.read()
-                if (ch == -1 || ch == '> '.trim()[0].code) break
+                if (ch == -1 || ch == '>'.code) break
                 result.append(ch.toChar())
             } else {
                 Thread.sleep(15)
