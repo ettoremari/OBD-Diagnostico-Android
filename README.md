@@ -31,3 +31,5 @@ Abra a pasta do projeto no Android Studio e execute a configuração Gradle.
 
 ## Segurança e limitações
 O aplicativo está em modo somente leitura. Não executa comandos de atuadores, limpeza de DTCs ou alterações de codificação. Os dados dependem da ECU, do protocolo e da qualidade do adaptador. A tela atual usa Bluetooth Classic SPP; BLE ainda não foi implementado. A leitura genérica de DTC não substitui diagnóstico profissional e não confirma, sozinha, a causa de uma falha.
+
+Build automatizado validado via GitHub Actions.
