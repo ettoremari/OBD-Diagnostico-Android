@@ -26,6 +26,7 @@ import androidx.core.content.ContextCompat
 import br.com.obddiagnostico.obd.Elm327Client
 import br.com.obddiagnostico.obd.ObdParser
 import br.com.obddiagnostico.obd.SensorReading
+import br.com.obddiagnostico.obd.VehicleProfiles
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -50,6 +51,11 @@ private fun OBDApp(context: Context) {
     var status by remember { mutableStateOf("Desconectado") }
     var log by remember { mutableStateOf("Aguardando conexão com o ELM327.") }
     var readings by remember { mutableStateOf(emptyList<SensorReading>()) }
+    var selectedProfileId by remember { mutableStateOf("generic") }
+    var profileMenuExpanded by remember { mutableStateOf(false) }
+    var engineWarm by remember { mutableStateOf(false) }
+    var acOn by remember { mutableStateOf(false) }
+    val selectedProfile = VehicleProfiles.all.first { it.id == selectedProfileId }
     var dtcs by remember { mutableStateOf(emptyList<String>()) }
     var permissionGranted by remember { mutableStateOf(false) }
 
@@ -121,6 +127,40 @@ private fun OBDApp(context: Context) {
                     }
                 }
                 item {
+                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF151F2B)), shape = RoundedCornerShape(18.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("REFERÊNCIA DO VEÍCULO", color = Color(0xFF9FB0C3), style = MaterialTheme.typography.labelLarge)
+                            Box {
+                                OutlinedButton(onClick = { profileMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                                    Text(selectedProfile.name, modifier = Modifier.weight(1f))
+                                    Text("⌄")
+                                }
+                                DropdownMenu(expanded = profileMenuExpanded, onDismissRequest = { profileMenuExpanded = false }) {
+                                    VehicleProfiles.all.forEach { profile ->
+                                        DropdownMenuItem(
+                                            text = { Text(profile.name) },
+                                            onClick = {
+                                                selectedProfileId = profile.id
+                                                profileMenuExpanded = false
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(checked = engineWarm, onCheckedChange = { engineWarm = it })
+                                Text("Motor aquecido", color = Color.White)
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(checked = acOn, onCheckedChange = { acOn = it })
+                                Text("Ar-condicionado ligado", color = Color.White)
+                            }
+                            Text(selectedProfile.source, color = Color(0xFF9FB0C3), style = MaterialTheme.typography.bodySmall)
+                            Text("A comparação de marcha lenta só é feita com velocidade igual a zero e motor aquecido.", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+                item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("DADOS DO MOTOR", color = Color(0xFF9FB0C3), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
                         Text(if (connected) "AO VIVO" else "AGUARDANDO ECU", color = Color(0xFF65D6B0), style = MaterialTheme.typography.labelSmall)
@@ -147,6 +187,28 @@ private fun OBDApp(context: Context) {
                                 color = Color(0xFF9FB0C3),
                                 style = MaterialTheme.typography.bodySmall
                             )
+                            val stationary = readings.firstOrNull { it.label == "Velocidade" }?.numericValue == 0.0
+                            val assessment = VehicleProfiles.assess(
+                                pid = when (reading.label) { "Rotação do motor" -> 0x0C; else -> -1 },
+                                value = reading.numericValue,
+                                profile = selectedProfile,
+                                acOn = acOn,
+                                engineWarm = engineWarm,
+                                stationary = stationary
+                            )
+                            if (assessment != null) {
+                                HorizontalDivider(color = Color(0xFF2A3948))
+                                Text(
+                                    assessment.status,
+                                    color = when (assessment.isWithinRange) {
+                                        true -> Color(0xFF65D6B0)
+                                        false -> Color(0xFFFFB86B)
+                                        null -> Color(0xFF83A7FF)
+                                    },
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                                Text(assessment.detail, color = Color(0xFFB9C7D6), style = MaterialTheme.typography.bodySmall)
+                            }
                         }
                     }
                 }
