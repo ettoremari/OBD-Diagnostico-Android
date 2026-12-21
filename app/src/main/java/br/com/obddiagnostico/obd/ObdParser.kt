@@ -76,7 +76,8 @@ object ObdParser {
         0x11 -> "Percentual de posição da borboleta de aceleração informado pela ECU. Mostra a posição relativa reconhecida pelo sistema, não necessariamente a porcentagem do pedal. Em alguns veículos, a leitura em repouso pode não ser exatamente 0%."
         else -> "Parâmetro OBD-II identificado pelo PID %02X. A descrição e a interpretação dependem da definição padronizada desse PID e do suporte oferecido pela ECU.".format(pid)
     }
-\n    fun name(pid: Int): String = when (pid) {
+
+    fun name(pid: Int): String = when (pid) {
         0x04 -> "Carga calculada"
         0x05 -> "Temperatura do líquido"
         0x0B -> "Pressão do coletor (MAP)"
