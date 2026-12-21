@@ -1,6 +1,6 @@
 package br.com.obddiagnostico.obd
 
-data class SensorReading(val label: String, val value: String, val raw: String)
+data class SensorReading(val label: String, val value: String, val explanation: String, val raw: String)
 
 object ObdParser {
     /**
@@ -20,7 +20,7 @@ object ObdParser {
 
     fun parsePid(pid: Int, response: String): SensorReading {
         val payload = payloadFor(pid, response)
-        val a = payload.getOrNull(0) ?: return SensorReading(name(pid), "Sem resposta", response)
+        val a = payload.getOrNull(0) ?: return SensorReading(name(pid), "Sem resposta", explanation(pid), response)
         val b = payload.getOrNull(1) ?: 0
         val value = when (pid) {
             0x04 -> "${"%.1f".format(a * 100.0 / 255.0)} %"
@@ -31,7 +31,7 @@ object ObdParser {
             0x11 -> "${"%.1f".format(a * 100.0 / 255.0)} %"
             else -> "0x%02X".format(a)
         }
-        return SensorReading(name(pid), value, response)
+        return SensorReading(name(pid), value, explanation(pid), response)
     }
 
     fun supportedPids(response: String, basePid: Int): Set<Int> {
@@ -64,7 +64,19 @@ object ObdParser {
         }
     }
 
-    fun name(pid: Int): String = when (pid) {
+
+    /** Plain-language descriptions based on standardized OBD-II Mode 01 PIDs. */
+    fun explanation(pid: Int): String = when (pid) {
+        0x04 -> "Estimativa percentual da carga que o motor está suportando em relação à capacidade calculada pela ECU. A carga tende a subir quando o motor precisa fazer mais força, por exemplo em acelerações e subidas. Não é a abertura do acelerador nem, isoladamente, um indicador de defeito."
+        0x05 -> "Temperatura do líquido de arrefecimento informada pela ECU. Ajuda a acompanhar o aquecimento do motor e possíveis condições de superaquecimento. Compare com a temperatura ambiente após uma partida a frio; a leitura não substitui a verificação física do sistema de arrefecimento."
+        0x0B -> "Pressão absoluta dentro do coletor de admissão, em kPa. A ECU usa esse dado para estimar a quantidade de ar e a carga do motor. A leitura varia com aceleração, rotação, altitude e pressão atmosférica; não existe um único valor correto para todas as situações."
+        0x0C -> "Quantidade de rotações do virabrequim por minuto. Em marcha lenta, a rotação costuma ficar em uma faixa relativamente estável; ao acelerar, aumenta. Oscilações podem ter várias causas e precisam ser avaliadas junto com outros parâmetros e sintomas."
+        0x0D -> "Velocidade do veículo calculada/informada pela ECU, em km/h. Pode ser comparada ao velocímetro, mas pequenas diferenças são possíveis. O valor depende da disponibilidade do sinal de velocidade no módulo."
+        0x0F -> "Temperatura do ar que entra no motor, medida pelo sensor de admissão. A ECU usa esse dado para corrigir o cálculo da massa de ar e a estratégia de funcionamento. Com o motor frio e parado por várias horas, tende a ficar próxima da temperatura ambiente."
+        0x11 -> "Percentual de posição da borboleta de aceleração informado pela ECU. Mostra a posição relativa reconhecida pelo sistema, não necessariamente a porcentagem do pedal. Em alguns veículos, a leitura em repouso pode não ser exatamente 0%."
+        else -> "Parâmetro OBD-II identificado pelo PID %02X. A descrição e a interpretação dependem da definição padronizada desse PID e do suporte oferecido pela ECU.".format(pid)
+    }
+\n    fun name(pid: Int): String = when (pid) {
         0x04 -> "Carga calculada"
         0x05 -> "Temperatura do líquido"
         0x0B -> "Pressão do coletor (MAP)"
