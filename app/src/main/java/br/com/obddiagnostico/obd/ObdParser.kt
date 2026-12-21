@@ -1,6 +1,6 @@
 package br.com.obddiagnostico.obd
 
-data class SensorReading(val label: String, val value: String, val explanation: String, val raw: String)
+data class SensorReading(val label: String, val value: String, val explanation: String, val raw: String, val numericValue: Double? = null)
 
 object ObdParser {
     /**
@@ -31,7 +31,15 @@ object ObdParser {
             0x11 -> "${"%.1f".format(a * 100.0 / 255.0)} %"
             else -> "0x%02X".format(a)
         }
-        return SensorReading(name(pid), value, explanation(pid), response)
+        val numericValue = when (pid) {
+            0x04, 0x11 -> a * 100.0 / 255.0
+            0x05, 0x0F -> (a - 40).toDouble()
+            0x0B -> a.toDouble()
+            0x0C -> (a * 256 + b) / 4.0
+            0x0D -> a.toDouble()
+            else -> null
+        }
+        return SensorReading(name(pid), value, explanation(pid), response, numericValue)
     }
 
     fun supportedPids(response: String, basePid: Int): Set<Int> {
