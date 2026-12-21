@@ -133,9 +133,20 @@ private fun OBDApp(context: Context) {
                 }
                 items(readings) { reading ->
                     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF151F2B))) {
-                        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(reading.label, color = Color(0xFFB9C7D6), modifier = Modifier.weight(1f))
-                            Text(reading.value, color = Color.White, style = MaterialTheme.typography.titleMedium)
+                        Column(
+                            Modifier.fillMaxWidth().padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(reading.label, color = Color(0xFFB9C7D6), modifier = Modifier.weight(1f))
+                                Text(reading.value, color = Color.White, style = MaterialTheme.typography.titleMedium)
+                            }
+                            HorizontalDivider(color = Color(0xFF2A3948))
+                            Text(
+                                reading.explanation,
+                                color = Color(0xFF9FB0C3),
+                                style = MaterialTheme.typography.bodySmall
+                            )
                         }
                     }
                 }
